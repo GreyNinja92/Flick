@@ -15,7 +15,16 @@ Flick is a small native app written in Swift, with no dependencies. It talks to 
 
 ## Install
 
-There are no prebuilt downloads yet, so you build it yourself. You need macOS 14 or later, and Xcode 26 or later for the icon.
+You need macOS 14 or later. The download is for Macs with Apple silicon.
+
+1. Download the DMG from the [latest release](https://github.com/GreyNinja92/Flick/releases/latest), open it and drag Flick to Applications.
+2. Open Flick. macOS will say it can't verify the app, because it isn't notarized by Apple.
+3. Go to System Settings › Privacy & Security, scroll down and click **Open Anyway**. You only need to do this once.
+4. Allow local network access, click **Pair** and enter the code shown on your TV.
+
+### Build it yourself
+
+This needs Xcode 26 or later.
 
 ```sh
 ./build.sh
@@ -23,8 +32,6 @@ open Flick.app
 ```
 
 Move `Flick.app` to your Applications folder to keep it. The script signs the app with your Apple Development certificate if you have one, so that macOS remembers its permissions between builds.
-
-On first launch, allow local network access, click **Pair** and enter the code shown on your TV.
 
 ## Controls
 
@@ -64,6 +71,8 @@ swift test
 ```
 
 The tests use your login keychain for throwaway pairings, and remove them afterwards. To also search your network for real Apple TVs, run `LIVE_SCAN=1 swift test`.
+
+`./release.sh` builds the DMG for a release, using the version in `Info.plist`.
 
 Pairing keys are stored in your keychain. Anyone who has them can control the Apple TV.
 

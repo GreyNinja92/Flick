@@ -1,0 +1,63 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "display-p3:0.32000,0.76000,1.00000,1.00000",
+      "display-p3:0.07000,0.22000,0.86000,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "name": "Remote",
+      "layers": [
+        {
+          "image-name": "controls.svg",
+          "name": "controls",
+          "glass": false
+        },
+        {
+          "image-name": "remote.svg",
+          "name": "remote",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Trail",
+      "layers": [
+        {
+          "image-name": "trail-near.svg",
+          "name": "trail-near",
+          "glass": false,
+          "opacity": 0.38
+        },
+        {
+          "image-name": "trail-far.svg",
+          "name": "trail-far",
+          "glass": false,
+          "opacity": 0.18
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+# Build output
+.build/
+*.app/
+
+# Xcode and Finder
+.swiftpm/
+xcuserdata/
+.DS_Store
+
+# Python
+__pycache__/

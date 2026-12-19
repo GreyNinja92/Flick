@@ -5,6 +5,7 @@ struct RemoteView: View {
     static let size = CGSize(width: 264, height: 560)
 
     @Bindable var model: RemoteModel
+    let updates: UpdateChecker
 
     var body: some View {
         VStack(spacing: 14) {
@@ -91,6 +92,17 @@ struct RemoteView: View {
 
             Spacer(minLength: 8)
 
+            if let version = updates.available {
+                Button(action: updates.openDownloadPage) {
+                    Image(systemName: "arrow.down")
+                        .font(.system(size: 14, weight: .semibold))
+                        .frame(width: 32, height: 32)
+                        .background(.blue, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .help("Get Flick \(version)")
+                .accessibilityLabel("Get Flick \(version)")
+            }
             if let session = model.selected, session.status == .connected {
                 Button(action: session.togglePower) {
                     Image(systemName: "power")

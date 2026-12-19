@@ -9,7 +9,7 @@ Flick is a small native app written in Swift, with no dependencies. It talks to 
 
 - A touchpad that takes drags, two-finger scrolling and clicks
 - Back, Home, Play/Pause, Mute, Volume and Power
-- Full keyboard control
+- Full keyboard control, and a shortcut to open it from any app
 - Several Apple TVs, with instant switching between them
 - Works on networks that block Bonjour between devices
 
@@ -44,7 +44,14 @@ Move `Flick.app` to your Applications folder to keep it. The script signs the ap
 | Play/Pause | Play/Pause button | Space |
 | Volume | + and − (hold to repeat) | + and − |
 | Switch Apple TV | Menu under the name | ⌘1 to ⌘9 |
+| Open or close Flick | Click the menu bar icon | ⌃⌥⌘R, from any app |
 | Close | Click elsewhere | Esc |
+
+Right-click the menu bar icon to open Flick at login, check for updates or quit.
+
+## Updates
+
+Once a day, Flick asks GitHub for the latest version number. If there's a newer one, a blue button in the remote takes you to the download. Nothing is installed by itself. To check right away, right-click the menu bar icon and choose **Check for Updates…**.
 
 ## Troubleshooting
 

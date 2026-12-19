@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import OSLog
 import RemoteCore
 import SwiftUI
@@ -12,10 +13,12 @@ private final class RemotePanel: NSPanel {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let model = RemoteModel()
+    private let updates = UpdateChecker()
     private var statusItem: NSStatusItem!
     private var panel: RemotePanel!
     private var closedAt = Date.distantPast
     private var keyMonitor: Any?
+    private var shortcut: GlobalShortcut?
     private let logger = Logger(subsystem: "local.appletvremote", category: "panel")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -27,14 +30,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             button.imageScaling = .scaleProportionallyDown
             button.toolTip = "Flick"
             button.target = self
-            button.action = #selector(togglePanel)
-            button.sendAction(on: .leftMouseDown)
+            button.action = #selector(iconClicked)
+            button.sendAction(on: [.leftMouseDown, .rightMouseDown])
         }
 
         panel = RemotePanel(
             contentRect: NSRect(origin: .zero, size: RemoteView.size),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-        panel.contentView = NSHostingView(rootView: RemoteView(model: model))
+        panel.contentView = NSHostingView(rootView: RemoteView(model: model, updates: updates))
         panel.appearance = NSAppearance(named: .darkAqua)
         panel.backgroundColor = .clear
         panel.isOpaque = false
@@ -56,7 +59,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             MainActor.assumeIsolated { self?.model.macDidWake() }
         }
 
+        // Window managers such as Magnet use Control-Option on its own.
+        shortcut = GlobalShortcut(keyCode: kVK_ANSI_R, modifiers: controlKey | optionKey | cmdKey) { [weak self] in
+            self?.logger.notice("Shortcut pressed")
+            self?.togglePanel()
+        }
+        logger.notice("Shortcut \(self.shortcut == nil ? "unavailable" : "registered", privacy: .public)")
+        if shortcut != nil { statusItem.button?.toolTip = "Flick (⌃⌥⌘R)" }
+
         model.start()
+        updates.schedule()
         // Show people where the remote lives until they've paired one.
         if !model.hasPaired {
             Task {
@@ -83,7 +95,72 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return false
     }
 
-    @objc private func togglePanel() {
+    @objc private func iconClicked() {
+        let event = NSApp.currentEvent
+        if event?.type == .rightMouseDown || event?.modifierFlags.contains(.control) == true {
+            panel.close()
+            // An attached menu opens under the icon, but would also take over left clicks, so detach it again.
+            statusItem.menu = makeMenu()
+            statusItem.button?.performClick(nil)
+            statusItem.menu = nil
+        } else {
+            togglePanel()
+        }
+    }
+
+    func makeMenu() -> NSMenu {
+        let menu = NSMenu()
+        let open = menu.addItem(withTitle: "Open Flick", action: #selector(openFromMenu), keyEquivalent: "")
+        open.target = self
+        if shortcut != nil {
+            open.keyEquivalent = "r"
+            open.keyEquivalentModifierMask = [.control, .option, .command]
+        }
+        menu.addItem(.separator())
+        let login = menu.addItem(withTitle: "Open at Login", action: #selector(toggleOpensAtLogin), keyEquivalent: "")
+        login.target = self
+        login.state = model.opensAtLogin ? .on : .off
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Version \(updates.current)", action: nil, keyEquivalent: "")
+        let update = menu.addItem(
+            withTitle: updates.available.map { "Get Flick \($0)…" } ?? "Check for Updates…",
+            action: #selector(updateFromMenu), keyEquivalent: "")
+        update.target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Flick", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        return menu
+    }
+
+    /// Waits for the menu to finish closing, which would otherwise take the panel's focus.
+    @objc private func openFromMenu() { DispatchQueue.main.async { self.showPanel() } }
+
+    @objc private func toggleOpensAtLogin() { model.opensAtLogin.toggle() }
+
+    @objc private func updateFromMenu() {
+        if updates.available != nil { return updates.openDownloadPage() }
+        Task {
+            let alert = NSAlert()
+            do {
+                try await updates.check()
+                if let version = updates.available {
+                    alert.messageText = "Flick \(version) is available"
+                    alert.informativeText = "You have version \(updates.current)."
+                    alert.addButton(withTitle: "Download…")
+                    alert.addButton(withTitle: "Later")
+                } else {
+                    alert.messageText = "Flick is up to date"
+                    alert.informativeText = "Version \(updates.current) is the latest."
+                }
+            } catch {
+                alert.messageText = "Couldn’t check for updates"
+                alert.informativeText = "Check your internet connection and try again."
+            }
+            NSApp.activate()
+            if alert.runModal() == .alertFirstButtonReturn, updates.available != nil { updates.openDownloadPage() }
+        }
+    }
+
+    private func togglePanel() {
         if panel.isVisible {
             panel.close()
         } else if Date().timeIntervalSince(closedAt) > 0.2 {
@@ -106,6 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             logger.notice("Panel opened at \(NSStringFromRect(self.panel.frame), privacy: .public), icon \(self.iconFrame.map(NSStringFromRect) ?? "hidden", privacy: .public), screen \(NSStringFromRect(visible), privacy: .public)")
         }
         panel.makeKeyAndOrderFront(nil)
+        if !panel.isKeyWindow { logger.notice("Panel opened without keyboard focus") }
         statusItem.button?.highlight(true)
         model.panelOpened()
     }

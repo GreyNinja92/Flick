@@ -102,9 +102,9 @@ final class AppTests: XCTestCase {
         try await waitUntil("connection") { session.status == .connected }
     }
 
-    private func snapshot(_ name: String, _ model: RemoteModel) throws {
+    private func snapshot(_ name: String, _ model: RemoteModel, updates: UpdateChecker? = nil) throws {
         guard let directory = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
-        let view = NSHostingView(rootView: RemoteView(model: model))
+        let view = NSHostingView(rootView: RemoteView(model: model, updates: updates ?? UpdateChecker()))
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: RemoteView.size), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -218,6 +218,9 @@ final class AppTests: XCTestCase {
         let (model, a, b) = try await pairTwo("Bedroom", "Living Room")
         try await waitUntil("volume control") { model.selected?.canMute == true }
         try snapshot("remote", model)
+        let updates = UpdateChecker(current: "1.0", fetch: { Data(#"{"tag_name": "v1.1"}"#.utf8) })
+        try await updates.check()
+        try snapshot("update", model, updates: updates)
         model.press(.home)
         model.select(number: 1)
         XCTAssertEqual(model.selected?.id, a.id)
